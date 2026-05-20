@@ -1,0 +1,46 @@
+{
+  "project_info": {
+    "project_number": "908320888473",
+    "project_id": "desafio-200",
+    "storage_bucket": "desafio-200.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:908320888473:android:7ee4291bd373f5937fca08",
+        "android_client_info": {
+          "package_name": "com.example.desafio200"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "908320888473-m3do3shsae4q6ks9ekmqnnv5tpemqafu.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDNR4IpOcP6fKuchTnMU9O3gEYWCB3duLE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "908320888473-m3do3shsae4q6ks9ekmqnnv5tpemqafu.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "908320888473-vrb5bmh0c5ffavkj0vu47fg9qh3kgrc9.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.desafio200"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

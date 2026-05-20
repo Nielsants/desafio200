@@ -1,0 +1,228 @@
+import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'dart:math'; // necessário para Random()
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
+  runApp(const Desafio200App());
+}
+
+class Desafio200App extends StatelessWidget {
+  const Desafio200App({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Desafio 200 Depósitos',
+      theme: ThemeData(
+        primarySwatch: Colors.green,
+      ),
+      home: const HomePage(),
+    );
+  }
+}
+
+class HomePage extends StatefulWidget {
+  const HomePage({super.key});
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  final db = FirebaseFirestore.instance;
+
+  List<bool> depositos = List.generate(200, (index) => false);
+  bool mostrarTotal = false;
+
+  Future salvarNaNuvem() async {
+    await db.collection("usuarios").doc("usuario1").set({
+      "depositos": depositos,
+      "total": totalGuardado,
+      "progresso": depositos.where((e) => e).length
+    });
+  }
+
+  int get totalGuardado {
+    int total = 0;
+    for (int i = 0; i < depositos.length; i++) {
+      if (depositos[i]) {
+        total += i + 1;
+      }
+    }
+    return total;
+  }
+
+  void toggleDeposito(int index) {
+    setState(() {
+      depositos[index] = !depositos[index];
+    });
+    salvarNaNuvem();
+  }
+
+  void depositoAleatorio() {
+    // Lista de índices ainda não pagos
+    List<int> disponiveis = [];
+    for (int i = 0; i < depositos.length; i++) {
+      if (!depositos[i]) {
+        disponiveis.add(i);
+      }
+    }
+
+    if (disponiveis.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Todos os depósitos já foram feitos!")),
+      );
+      return;
+    }
+
+    final random = Random();
+    int index = disponiveis[random.nextInt(disponiveis.length)];
+    int valor = index + 1;
+
+    // Pop-up de confirmação
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text("Depósito Aleatório"),
+          content: Text("Você sorteou o valor de R\$ $valor.\nDeseja confirmar este depósito?"),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context); // fecha sem fazer nada
+              },
+              child: const Text("Cancelar"),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(context); // fecha o diálogo
+                toggleDeposito(index);  // confirma o depósito
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text("Depósito de R\$ $valor realizado!")),
+                );
+              },
+              child: const Text("Confirmar"),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text("Desafio 200 Depósitos"),
+      ),
+      body: Column(
+        children: [
+          const SizedBox(height: 10),
+
+          GestureDetector(
+            onTap: () {
+              setState(() {
+                mostrarTotal = !mostrarTotal;
+              });
+            },
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  mostrarTotal ? Icons.visibility : Icons.visibility_off,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  mostrarTotal
+                      ? "Total guardado: R\$ $totalGuardado"
+                      : "Total guardado: ******",
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          Padding(
+            padding: const EdgeInsets.all(10),
+            child: LinearProgressIndicator(
+              value: depositos.where((e) => e).length / 200,
+              minHeight: 10,
+            ),
+          ),
+
+          Center(
+            child: Text(
+              "Progresso: ${(depositos.where((e) => e).length / 200 * 100).toStringAsFixed(0)}%",
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 10),
+
+          // Botão de depósito aleatório
+          ElevatedButton.icon(
+            onPressed: depositoAleatorio,
+            icon: const Icon(Icons.casino),
+            label: const Text("Depósito Aleatório"),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.green,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              textStyle: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 10),
+
+          Expanded(
+            child: GridView.builder(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 5,
+              ),
+              itemCount: 200,
+              itemBuilder: (context, index) {
+                bool pago = depositos[index];
+
+                return GestureDetector(
+                  onTap: () => toggleDeposito(index),
+                  child: Container(
+                    margin: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: pago ? Colors.green : Colors.grey[300],
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Center(
+                      child: Text(
+                        "${index + 1}",
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

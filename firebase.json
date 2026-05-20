@@ -1,0 +1,29 @@
+{
+	"functions": {
+		"source": "functions"
+	},
+	"flutter": {
+		"platforms": {
+			"android": {
+				"default": {
+					"projectId": "desafio-200",
+					"appId": "1:908320888473:android:7ee4291bd373f5937fca08",
+					"fileOutput": "android/app/google-services.json"
+				}
+			},
+			"dart": {
+				"lib/firebase_options.dart": {
+					"projectId": "desafio-200",
+					"configurations": {
+						"android": "1:908320888473:android:7ee4291bd373f5937fca08",
+						"ios": "1:908320888473:ios:91615b6001ecbcab7fca08",
+						"web": "1:908320888473:web:e8c63ecef40e9fb07fca08"
+					}
+				}
+			}
+		}
+	},
+	"firestore": {
+		"rules": "firestore.rules"
+	}
+}

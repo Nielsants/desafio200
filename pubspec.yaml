@@ -1,0 +1,77 @@
+name: desafio200
+description: "A new Flutter project."
+publish_to: 'none'
+
+version: 1.0.1+2
+
+environment:
+  sdk: ^3.11.1
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Ícones padrão do iOS
+  cupertino_icons:
+
+  # Firebase
+  firebase_core:
+  firebase_auth:
+  cloud_firestore:
+  firebase_storage:
+  firebase_messaging:
+  firebase_analytics:
+
+  # Gráficos
+  fl_chart:
+
+  # Notificações locais
+  flutter_local_notifications:
+  timezone:
+  flutter_timezone:
+
+  # Login com Google
+  google_sign_in:
+
+  # Formatação de datas e internacionalização
+  intl:
+
+  # Persistência local
+  shared_preferences:
+
+  # Informações da versão instalada do app
+  package_info_plus:
+
+  # Estado de conectividade de rede
+  connectivity_plus:
+
+  # Atualizacao de app por APK externo
+  http:
+  crypto:
+  path_provider:
+  open_filex:
+  url_launcher:
+
+  # Biometria / PIN
+  local_auth:
+
+  # Widget de tela inicial
+  home_widget:
+
+  # Login rapido
+  sign_in_with_apple:
+
+  # Upload e otimização de foto de perfil
+  image_picker:
+  image:
+  google_fonts:
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  fake_cloud_firestore: ^4.0.0
+  firebase_auth_mocks: ^0.15.1
+
+flutter:
+  uses-material-design: true

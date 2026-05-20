@@ -1,0 +1,9 @@
+{
+  "versionCode": 3,
+  "versionName": "1.0.2",
+  "apkUrl": "https://seu-link-direto-para-o-apk.apk",
+  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+  "minSupportedBuild": 1,
+  "forceUpdate": false,
+  "notes": "Melhorias gerais e correcoes de estabilidade."
+}

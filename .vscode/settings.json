@@ -1,0 +1,14 @@
+{
+    "chat.tools.terminal.autoApprove": {
+        "/^flutter analyze 2>&1 \\| ForEach-Object \\{ Write-Host \\$_ \\}$/": {
+            "approve": true,
+            "matchCommandLine": true
+        },
+        "/^flutter pub get 2>&1 \\| tail -20$/": {
+            "approve": true,
+            "matchCommandLine": true
+        }
+    },
+    "editor.fontSize": 15,
+    "chat.agent.maxRequests": 500
+}

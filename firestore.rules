@@ -1,0 +1,398 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function sharedChallengeExists(codigo) {
+      return exists(
+        /databases/$(database)/documents/desafios_compartilhados/$(codigo)
+      );
+    }
+
+    function sharedChallengeData(codigo) {
+      return get(
+        /databases/$(database)/documents/desafios_compartilhados/$(codigo)
+      ).data;
+    }
+
+    function sharedChallengeOwnerMatches(codigo, uid) {
+      return (
+        sharedChallengeData(codigo).keys().hasAny(['desafioOrigemUid'])
+        && sharedChallengeData(codigo).desafioOrigemUid is string
+        && sharedChallengeData(codigo).desafioOrigemUid.size() > 0
+        && sharedChallengeData(codigo).desafioOrigemUid == uid
+      ) || (
+        sharedChallengeData(codigo).keys().hasAny(['ownerUid'])
+        && sharedChallengeData(codigo).ownerUid is string
+        && sharedChallengeData(codigo).ownerUid.size() > 0
+        && sharedChallengeData(codigo).ownerUid == uid
+      );
+    }
+
+    function sharedChallengeOwnerUid(codigo) {
+      return sharedChallengeData(codigo).keys().hasAny(['desafioOrigemUid'])
+        && sharedChallengeData(codigo).desafioOrigemUid is string
+        && sharedChallengeData(codigo).desafioOrigemUid.size() > 0
+        ? sharedChallengeData(codigo).desafioOrigemUid
+        : (
+          sharedChallengeData(codigo).keys().hasAny(['ownerUid'])
+            && sharedChallengeData(codigo).ownerUid is string
+            && sharedChallengeData(codigo).ownerUid.size() > 0
+            ? sharedChallengeData(codigo).ownerUid
+            : ''
+        );
+    }
+
+    function participanteExists(codigo, uid) {
+      return exists(
+        /databases/$(database)/documents/desafios_compartilhados/$(codigo)/participantes/$(uid)
+      );
+    }
+
+    function participanteData(codigo, uid) {
+      return get(
+        /databases/$(database)/documents/desafios_compartilhados/$(codigo)/participantes/$(uid)
+      ).data;
+    }
+
+    function sharedChallengeMemberUid(codigo, uid) {
+      return sharedChallengeExists(codigo)
+        && (
+          sharedChallengeOwnerMatches(codigo, uid)
+          || (
+            participanteExists(codigo, uid)
+            && participanteData(codigo, uid).status == 'accepted'
+          )
+        );
+    }
+
+    function sharedChallengeDirectJoinMatches(codigo) {
+      return request.resource.data.keys().hasAny(['entradaDiretaCodigo'])
+        && request.resource.data.entradaDiretaCodigo is string
+        && request.resource.data.entradaDiretaCodigo.size() > 0
+        && sharedChallengeData(codigo).keys().hasAny(['entradaDiretaCodigo'])
+        && sharedChallengeData(codigo).entradaDiretaCodigo is string
+        && sharedChallengeData(codigo).entradaDiretaCodigo.size() > 0
+        && request.resource.data.entradaDiretaCodigo
+          == sharedChallengeData(codigo).entradaDiretaCodigo;
+    }
+
+    function isSharedChallengeOwner(codigo) {
+      return isSignedIn()
+        && sharedChallengeExists(codigo)
+        && sharedChallengeOwnerMatches(codigo, request.auth.uid);
+    }
+
+    function isAcceptedSharedChallengeParticipant(codigo) {
+      return isSignedIn()
+        && sharedChallengeExists(codigo)
+        && participanteExists(codigo, request.auth.uid)
+        && participanteData(codigo, request.auth.uid).status == 'accepted';
+    }
+
+    function isSharedChallengeCreatorByOrigin(codigo) {
+      return isSignedIn()
+        && sharedChallengeExists(codigo)
+        && sharedChallengeData(codigo).keys().hasAny(['desafioOrigemId'])
+        && sharedChallengeData(codigo).desafioOrigemId is string
+        && sharedChallengeData(codigo).desafioOrigemId.size() > 0
+        && userChallengeExists(
+          request.auth.uid,
+          sharedChallengeData(codigo).desafioOrigemId,
+        )
+        && (
+          (
+            userChallengeData(
+              request.auth.uid,
+              sharedChallengeData(codigo).desafioOrigemId,
+            ).keys().hasAny(['codigoCompartilhado'])
+            && userChallengeData(
+              request.auth.uid,
+              sharedChallengeData(codigo).desafioOrigemId,
+            ).codigoCompartilhado is string
+            && userChallengeData(
+              request.auth.uid,
+              sharedChallengeData(codigo).desafioOrigemId,
+            ).codigoCompartilhado == codigo
+          )
+          || (
+            userChallengeData(
+              request.auth.uid,
+              sharedChallengeData(codigo).desafioOrigemId,
+            ).keys().hasAny(['ownerUid'])
+            && userChallengeData(
+              request.auth.uid,
+              sharedChallengeData(codigo).desafioOrigemId,
+            ).ownerUid is string
+            && userChallengeData(
+              request.auth.uid,
+              sharedChallengeData(codigo).desafioOrigemId,
+            ).ownerUid == request.auth.uid
+          )
+          || (
+            userChallengeData(
+              request.auth.uid,
+              sharedChallengeData(codigo).desafioOrigemId,
+            ).keys().hasAny(['desafioOrigemUid'])
+            && userChallengeData(
+              request.auth.uid,
+              sharedChallengeData(codigo).desafioOrigemId,
+            ).desafioOrigemUid is string
+            && userChallengeData(
+              request.auth.uid,
+              sharedChallengeData(codigo).desafioOrigemId,
+            ).desafioOrigemUid == request.auth.uid
+          )
+        );
+    }
+
+    function isSharedChallengeOwnerByAuthOrOrigin(codigo) {
+      return isSignedIn()
+        && (
+          sharedChallengeOwnerMatches(codigo, request.auth.uid)
+          || isSharedChallengeCreatorByOrigin(codigo)
+        );
+    }
+
+    function isValidSharedChallengeNotification(targetUid) {
+      return isSignedIn()
+        && request.resource.data.keys().hasAll(['tipo', 'codigoCompartilhado'])
+        && request.resource.data.codigoCompartilhado is string
+        && request.resource.data.codigoCompartilhado.size() > 0
+        && sharedChallengeExists(request.resource.data.codigoCompartilhado)
+        && request.resource.data.lida == false
+        && (
+          (
+            request.resource.data.tipo == 'novo_participante'
+            && sharedChallengeOwnerMatches(
+              request.resource.data.codigoCompartilhado,
+              targetUid,
+            )
+            && participanteExists(
+              request.resource.data.codigoCompartilhado,
+              request.auth.uid,
+            )
+            && participanteData(
+              request.resource.data.codigoCompartilhado,
+              request.auth.uid,
+            ).status == 'pending'
+          ) || (
+            (request.resource.data.tipo == 'solicitacao_aprovada'
+              || request.resource.data.tipo == 'solicitacao_recusada'
+              || request.resource.data.tipo == 'desafio_excluido')
+              && isSharedChallengeOwnerByAuthOrOrigin(
+                request.resource.data.codigoCompartilhado,
+              )
+            && participanteExists(
+              request.resource.data.codigoCompartilhado,
+              targetUid,
+            )
+          ) || (
+            (request.resource.data.tipo == 'desafio_atualizado'
+              || request.resource.data.tipo == 'deposito_concluido'
+              || request.resource.data.tipo == 'saque_realizado')
+            && sharedChallengeMemberUid(
+              request.resource.data.codigoCompartilhado,
+              request.auth.uid,
+            )
+            && sharedChallengeMemberUid(
+              request.resource.data.codigoCompartilhado,
+              targetUid,
+            )
+          ) || (
+            request.resource.data.tipo == 'participante_removido'
+            && (
+              (
+                sharedChallengeMemberUid(
+                  request.resource.data.codigoCompartilhado,
+                  request.auth.uid,
+                )
+                && sharedChallengeMemberUid(
+                  request.resource.data.codigoCompartilhado,
+                  targetUid,
+                )
+              ) || (
+                isSharedChallengeOwnerByAuthOrOrigin(
+                  request.resource.data.codigoCompartilhado,
+                )
+                && participanteExists(
+                  request.resource.data.codigoCompartilhado,
+                  targetUid,
+                )
+              )
+            )
+          )
+        );
+    }
+
+    function isSharedParticipantChallengeCreate(uid) {
+      return isSignedIn()
+        && request.resource.data.desafioCompartilhado == true
+        && request.resource.data.codigoCompartilhado is string
+        && request.resource.data.codigoCompartilhado.size() > 0
+        && sharedChallengeExists(request.resource.data.codigoCompartilhado)
+        && (
+          sharedChallengeOwnerMatches(
+            request.resource.data.codigoCompartilhado,
+            request.resource.data.ownerUid,
+          )
+          || isSharedChallengeCreatorByOrigin(
+            request.resource.data.codigoCompartilhado,
+          )
+        )
+        && (
+          uid == request.auth.uid ||
+          request.resource.data.ownerUid == request.auth.uid
+        );
+    }
+
+    function isSharedParticipantChallengeExisting() {
+      return isSignedIn()
+        && resource.data.desafioCompartilhado == true
+        && resource.data.codigoCompartilhado is string
+        && resource.data.codigoCompartilhado.size() > 0
+        && sharedChallengeExists(resource.data.codigoCompartilhado)
+        && isSharedChallengeOwnerByAuthOrOrigin(
+          resource.data.codigoCompartilhado,
+        );
+    }
+
+    function userChallengeExists(uid, desafioId) {
+      return exists(
+        /databases/$(database)/documents/usuarios/$(uid)/desafios/$(desafioId)
+      );
+    }
+
+    function userChallengeData(uid, desafioId) {
+      return get(
+        /databases/$(database)/documents/usuarios/$(uid)/desafios/$(desafioId)
+      ).data;
+    }
+
+    function isSharedParticipantChallengeByPath(uid, desafioId) {
+      return isSignedIn()
+        && userChallengeExists(uid, desafioId)
+        && userChallengeData(uid, desafioId).desafioCompartilhado == true
+        && userChallengeData(uid, desafioId).codigoCompartilhado is string
+        && userChallengeData(uid, desafioId).codigoCompartilhado.size() > 0
+        && sharedChallengeExists(
+          userChallengeData(uid, desafioId).codigoCompartilhado,
+        )
+        && isSharedChallengeOwnerByAuthOrOrigin(
+          userChallengeData(uid, desafioId).codigoCompartilhado,
+        );
+    }
+
+    function isSharedParticipantChallengeReadable(uid, desafioId) {
+      return isSignedIn()
+        && userChallengeExists(uid, desafioId)
+        && userChallengeData(uid, desafioId).desafioCompartilhado == true
+        && userChallengeData(uid, desafioId).codigoCompartilhado is string
+        && userChallengeData(uid, desafioId).codigoCompartilhado.size() > 0
+        && sharedChallengeExists(
+          userChallengeData(uid, desafioId).codigoCompartilhado,
+        )
+        && (
+          isSharedChallengeOwnerByAuthOrOrigin(
+            userChallengeData(uid, desafioId).codigoCompartilhado,
+          )
+          || participanteExists(
+            userChallengeData(uid, desafioId).codigoCompartilhado,
+            request.auth.uid,
+          )
+        );
+    }
+
+    match /usuarios/{uid} {
+      allow read, write: if isOwner(uid);
+
+      match /notificacoes/{notificacaoId} {
+        allow read, update, delete: if isOwner(uid);
+        allow create: if isOwner(uid) || isValidSharedChallengeNotification(uid);
+      }
+
+      match /desafios/{desafioId} {
+        allow read: if isOwner(uid)
+          || isSharedParticipantChallengeExisting()
+          || isSharedParticipantChallengeReadable(uid, desafioId);
+        allow create: if isOwner(uid) || isSharedParticipantChallengeCreate(uid);
+        allow update, delete: if isOwner(uid) || isSharedParticipantChallengeExisting();
+
+        match /historico_depositos/{historicoId} {
+          allow read, write: if isOwner(uid)
+            || isSharedParticipantChallengeByPath(uid, desafioId);
+        }
+      }
+    }
+
+    match /desafios_compartilhados/{codigo} {
+      allow read: if isSignedIn();
+      allow create: if isOwner(request.resource.data.ownerUid);
+      allow update: if isSharedChallengeOwner(codigo)
+        || isAcceptedSharedChallengeParticipant(codigo)
+        || isSharedChallengeCreatorByOrigin(codigo);
+      allow delete: if isSharedChallengeOwner(codigo);
+
+      match /participantes/{uid} {
+        allow read: if isSignedIn() && sharedChallengeExists(codigo);
+        allow create: if isSignedIn()
+          && uid == request.auth.uid
+          && sharedChallengeExists(codigo)
+          && request.resource.data.uid == request.auth.uid
+          && (
+            request.resource.data.status == 'pending'
+            || (
+              request.resource.data.status == 'accepted'
+              && sharedChallengeDirectJoinMatches(codigo)
+            )
+          )
+          || (
+            isSharedChallengeCreatorByOrigin(codigo)
+            && sharedChallengeExists(codigo)
+            && request.resource.data.keys().hasAny(['uid'])
+            && request.resource.data.uid is string
+            && request.resource.data.uid == uid
+            && (
+              !request.resource.data.keys().hasAny(['participanteUid'])
+              || (
+                request.resource.data.participanteUid is string
+                && request.resource.data.participanteUid == uid
+              )
+            )
+            && request.resource.data.keys().hasAny(['status'])
+            && (
+              request.resource.data.status == 'pending'
+              || request.resource.data.status == 'accepted'
+              || request.resource.data.status == 'rejected'
+            )
+          );
+        allow update: if isSharedChallengeOwner(codigo)
+          || isSharedChallengeCreatorByOrigin(codigo);
+        allow delete: if isSignedIn() && (
+          uid == request.auth.uid
+          || isSharedChallengeOwner(codigo)
+          || isSharedChallengeCreatorByOrigin(codigo)
+        );
+      }
+    }
+
+    match /anon_device_sessions/{sessionId} {
+      allow read, write: if isSignedIn();
+
+      match /{document=**} {
+        allow read, write: if isSignedIn();
+      }
+    }
+
+    match /temp_login_sessions/{uid} {
+      allow read, write: if isOwner(uid);
+    }
+  }
+}

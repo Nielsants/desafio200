@@ -1,0 +1,19 @@
+{
+  "name": "desafio200-functions",
+  "description": "Cloud Functions for temporary login cleanup",
+  "private": true,
+  "engines": {
+    "node": "20"
+  },
+  "main": "index.js",
+  "scripts": {
+    "lint": "node -e \"console.log('lint not configured')\"",
+    "serve": "firebase emulators:start --only functions",
+    "deploy": "firebase deploy --only functions",
+    "backfill:depositos": "node backfill_depositos_perfil.js"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.4.0",
+    "firebase-functions": "^6.3.2"
+  }
+}
